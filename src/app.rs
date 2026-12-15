@@ -571,12 +571,10 @@ pub struct MangaReader {
 }
 
 impl MangaReader {
-    pub fn new(_cc: &eframe::CreationContext<'_>, initial_path: Option<PathBuf>) -> Self {
-        font::setup_custom_fonts(&_cc.egui_ctx);
+    pub fn load_settings() -> AppSettings {
         let exe_path = settings_path();
         eprintln!("Loading setting from : {:?}", exe_path.to_str());
-        let config: AppSettings = if let Ok(data) = std::fs::read_to_string(exe_path) {
-            // add |_| here to accept the error argument but ignore it
+        if let Ok(data) = std::fs::read_to_string(exe_path) {
             serde_json::from_str(&data).unwrap_or_else(|e| {
                 eprintln!("Error is : {:?}", e);
                 eprintln!("Failed to parse settings.json, using defaults.");
@@ -584,7 +582,15 @@ impl MangaReader {
             })
         } else {
             AppSettings::default()
-        };
+        }
+    }
+
+    pub fn new(
+        cc: &eframe::CreationContext<'_>,
+        config: AppSettings,
+        initial_path: Option<PathBuf>,
+    ) -> Self {
+        font::setup_custom_fonts(&cc.egui_ctx);
         set_language(config.language);
 
         Self::with_settings(config, initial_path)
@@ -2930,6 +2936,24 @@ impl MangaReader {
 
 impl eframe::App for MangaReader {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        ctx.input(|input| {
+            let window = input.viewport();
+            if self.is_fullscreen
+                || window.fullscreen == Some(true)
+                || window.minimized != Some(false)
+            {
+                return;
+            }
+            if let Some(maximized) = window.maximized {
+                self.config.window_maximized = Some(maximized);
+                if !maximized && let Some(inner) = window.inner_rect.filter(|r| r.is_positive()) {
+                    self.config.window_size = Some([inner.width(), inner.height()]);
+                    if let Some(outer) = window.outer_rect {
+                        self.config.window_position = Some([outer.left(), outer.top()]);
+                    }
+                }
+            }
+        });
         set_language(self.config.language);
         ctx.send_viewport_cmd(egui::ViewportCommand::Title(tr("app.title").to_owned()));
         self.sync_animation_scan(ctx);

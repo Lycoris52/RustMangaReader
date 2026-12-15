@@ -465,6 +465,12 @@ fn default_enable_animated_images() -> bool {
 
 #[derive(Serialize, Deserialize)]
 pub struct AppSettings {
+    #[serde(default)]
+    pub window_size: Option<[f32; 2]>,
+    #[serde(default)]
+    pub window_position: Option<[f32; 2]>,
+    #[serde(default)]
+    pub window_maximized: Option<bool>,
     pub resize_method: ResizeMethod,
     pub page_view_options: PageViewOptions,
     #[serde(default)]
@@ -524,6 +530,9 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             resize_method: ResizeMethod::Triangle,
+            window_size: None,
+            window_position: None,
+            window_maximized: None,
             page_view_options: PageViewOptions::DoubleRL,
             auto_page_layout_rl: false,
             auto_page_layout_lr: false,
